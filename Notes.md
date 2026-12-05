@@ -45,27 +45,37 @@ git commit -m "Update Day 1 notes"
 ```
 
 
-
 # Day 2
 
-- Went through these sections of Javascript basics:
-	- Code structure
-	-Variables
-	-Data types
-	-Basic operators, maths
-	-Comparisons
-	-Conditional branching: if, '?'
-	-Logical operators
-	-Loops: while and for
-	-Functions
-	-Function expressions
-	-Arrow functions, the basics
-	-Objects
-	-Object references and copying
-	-Optional chaining '?.'
-	-Arrays
-	-Array methods
+- Went through these sections of JavaScript basics:
+  - Code structure
+  - Variables
+  - Data types
+  - Basic operators, maths
+  - Comparisons
+  - Conditional branching: if, '?'
+  - Logical operators
+  - Loops: while and for
+  - Functions
+  - Function expressions
+  - Arrow functions, the basics
+  - Objects
+  - Object references and copying
+  - Optional chaining '?.'
+  - Arrays
+  - Array methods
+- Completed the exercises on each page as I went along
+- Wrote 5 practice functions with PASS/FAIL checks: adding up a basket total, applying a percentage discount, checking password strength by length, checking for a locked-out user, and searching an array for a specific user
 
-- Completed the exercises on each page whilst going along
+## Key things learnt
 
-- Completed 5 practice functions at the end with PASS/FAIL checks, doing the following: Adding up the total of a basket, applying a percentage discount to a price, checking password strength by length, checking for a specific status on a website, searching through an array to find a specific user
+**Key things I learnt**
+
+- `for...of` gives values (use for arrays), `for...in` gives keys (use for objects)
+- Use `===` not `==`, and `&&` not `&`
+- `obj.name` when I know the property name, `obj[key]` when it's in a variable
+- `.length` is a property, not a function (no brackets)
+- `toFixed()` returns a string, so wrap it in `Number()` if I need a number
+- A function with no `return` gives `undefined`
+- `find()` returns the first matching item, or `undefined`
+- JavaScript can't add 0.1 + 0.2 exactly (floating point), which matters for prices
