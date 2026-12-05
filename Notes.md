@@ -43,3 +43,29 @@ Example:
 ```
 git commit -m "Update Day 1 notes"
 ```
+
+
+
+# Day 2
+
+- Went through these sections of Javascript basics:
+	- Code structure
+	-Variables
+	-Data types
+	-Basic operators, maths
+	-Comparisons
+	-Conditional branching: if, '?'
+	-Logical operators
+	-Loops: while and for
+	-Functions
+	-Function expressions
+	-Arrow functions, the basics
+	-Objects
+	-Object references and copying
+	-Optional chaining '?.'
+	-Arrays
+	-Array methods
+
+- Completed the exercises on each page whilst going along
+
+- Completed 5 practice functions at the end with PASS/FAIL checks, doing the following: Adding up the total of a basket, applying a percentage discount to a price, checking password strength by length, checking for a specific status on a website, searching through an array to find a specific user
