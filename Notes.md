@@ -79,3 +79,45 @@ git commit -m "Update Day 1 notes"
 - A function with no `return` gives `undefined`
 - `find()` returns the first matching item, or `undefined`
 - JavaScript can't add 0.1 + 0.2 exactly (floating point), which matters for prices
+
+
+
+# Day 3
+
+- Went through promises and async/await, import/export, and TypeScript types: strings, numbers, arrays, object types, interfaces and union types
+- Practised `async`/`await` by fetching real data from the Restful Booker API
+- Moved my Day 2 functions into a module, imported them into another file and ran 23 PASS/FAIL checks against them
+- Rewrote my 5 functions in TypeScript, adding types to the data and every function, for example:
+
+  ```ts
+  interface User {
+    username: string;
+    password: string;
+  }
+
+  function findUser(users: User[], username: string): User | undefined {
+    for (const user of users) {
+      if (user.username === username) {
+        return user;
+      }
+    }
+  }
+  ```
+
+- Annotated the Day 1 Playwright test so I understand every line
+
+**How the Playwright example test works**
+
+- `test('name', async ({ page }) => { ... })`: the name shows in the report, and the function is the test itself
+- `{ page }` uses destructuring to take a fresh, isolated browser tab that Playwright provides for each test
+- `getByRole('link', { name: 'Get started' })` finds elements the way a screen reader does, by role and accessible name
+- `expect` checks keep retrying for up to 5 seconds, so I don't need to add waits myself
+- A good test checks the result of an action, not just that the action happened (e.g. after clicking, check the new heading is visible)
+
+**Five things to remember**
+
+- **Every async call needs `await`, including my own functions.** Without it I get a promise instead of the result (`Promise { <pending> }`, or `response.json is not a function`). In Playwright, every page action and every `expect` on the page needs `await`, or a test can pass without really checking anything.
+- **Check the response before reading the body, and don't rely on shared data.** `response.ok` is true for a 200-range status. `.json()` reads the body, and can only be used once. Other people change the shared API's data between runs (booking 2 changed from Mark to Mary in 20 minutes), so tests should create their own data.
+- **Modules keep files separate, and importing a file runs it.** A file with `import`/`export` gets its own scope, which fixed a "duplicate function implementation" error. Module files should only define and export things. A leftover `console.log` will run every time the file is imported.
+- **Define the shape of my data once, then use it everywhere.** Define an interface once, then label the data (`const users: User[]`) and function parameters with it. Labelling the data makes TypeScript flag mistakes on the exact line where they are.
+- **The return type must cover every way the function can end.** If a function might find nothing, its return type needs to include `undefined` (`User | undefined`), and TypeScript then makes callers handle that case. When a function can only return a fixed set of values, use a union like `"weak" | "medium" | "strong"` instead of `string`, so typos get caught.
