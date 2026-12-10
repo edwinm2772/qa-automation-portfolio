@@ -121,3 +121,57 @@ git commit -m "Update Day 1 notes"
 - **Modules keep files separate, and importing a file runs it.** A file with `import`/`export` gets its own scope, which fixed a "duplicate function implementation" error. Module files should only define and export things. A leftover `console.log` will run every time the file is imported.
 - **Define the shape of my data once, then use it everywhere.** Define an interface once, then label the data (`const users: User[]`) and function parameters with it. Labelling the data makes TypeScript flag mistakes on the exact line where they are.
 - **The return type must cover every way the function can end.** If a function might find nothing, its return type needs to include `undefined` (`User | undefined`), and TypeScript then makes callers handle that case. When a function can only return a fixed set of values, use a union like `"weak" | "medium" | "strong"` instead of `string`, so typos get caught.
+
+
+
+# Day 4
+
+- Recorded a login with codegen, then rewrote it by hand in `tests/login.spec.ts`
+- Completed an extra 3-level locator practice: basic locators, narrowing down among identical elements, and the cart, checkout and menu
+
+**Choosing locators**
+
+- Priority order: `getByRole` → `getByLabel` → `getByPlaceholder` → `getByText` → `getByAltText` → `getByTestId`
+- Avoid CSS classes, long CSS selectors, layout-based selectors (`:near`) and position (`.nth()`, `.first()`) unless position is what I'm testing
+- Codegen and "Pick locator" are useful for finding locators, but review what they suggest and remove noise (e.g. a `.click()` before `.fill()` isn't needed)
+
+**Roles and accessible names**
+
+- Check the DevTools **Accessibility** tab: Role + Name are exactly what `getByRole` needs
+- The accessible name is NOT the HTML `name` attribute. It comes from `aria-label`, a `<label>`, the element's text, or an input's `value`
+- Password fields have no role, so use `getByLabel` or `getByPlaceholder`
+- `<span>` and `<div>` have no meaningful role: use `getByText` if the text is distinctive, otherwise a test ID
+
+**Narrowing down**
+
+- A strict mode violation means the locator matched more than one element. The error lists them all, so read it
+- Narrow down by where an element **belongs**, not where it sits: `.filter({ hasText: '...' })` on the container, then chain into it
+- `exact: true` stops text or names matching longer strings that contain them
+
+**Locators and checks**
+
+- Creating a locator doesn't search the page (no `await`), so store it in a `const` and reuse it
+- Pattern: `await expect( WHICH element ).matcher( expected )`. The whole locator chain goes inside the brackets
+- `expect(...)` with no matcher checks nothing and always passes
+- Matchers used: `toBeVisible`, `toHaveText`, `toHaveCount`, `toHaveURL`, `toHaveAccessibleName`
+- General locator, specific check: locators identify **which** element; checks verify **what state** it's in (e.g. find the cart with `/Cart/`, then check the name is exactly "Cart, 1 items")
+
+**Checking a click worked**
+
+- Check I'm **somewhere new** (URL, or something only on that page) AND it's **the right thing** (correct product or page content)
+- Text alone isn't enough if it also existed on the previous page
+- `toHaveURL('...')` = exact match; `toHaveURL(/part/)` = contains. In regex, `.` and `?` are special characters
+- `toHaveTitle` checks the browser tab text, not the heading on the page
+ 
+**Good testing habits**
+
+- Make sure a test can fail: change the expected value and watch it fail
+- Test the behaviour, not the data (e.g. check prices are in ascending order, not that the first is $7.99)
+- Reading errors: a timeout means "couldn't find it"; a strict mode violation means "found more than one"; a confusing error usually means a mistake on the line before
+
+**Accessibility issues found on Sauce Demo**
+
+- The "Products" page title is a `<span>`, not a heading
+- Product images and titles are links marked up as buttons, with duplicate accessible names
+- The cart navigates like a link but is marked up as a button
+- The cart's name says "1 items" instead of "1 item"
