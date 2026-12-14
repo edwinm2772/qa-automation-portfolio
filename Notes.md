@@ -175,3 +175,58 @@ git commit -m "Update Day 1 notes"
 - Product images and titles are links marked up as buttons, with duplicate accessible names
 - The cart navigates like a link but is marked up as a button
 - The cart's name says "1 items" instead of "1 item"
+
+
+
+
+# Day 5
+
+- Wrote login failure tests: locked-out user, wrong password, empty username, empty password, and dismissing the error
+- Experimented with retrying vs one-off checks, a slow user, and soft assertions
+
+**Checking errors properly**
+
+- Locate the error **element** (its test ID), then check its text, instead of using `getByText` with the whole message as the locator. If the wrong error appears, the failure then says exactly what was shown instead of just timing out
+- `toContainText('locked out')` checks the key phrase and survives wording changes; `toHaveText` checks the exact wording, for when the exact text is a requirement
+- When checking that **nothing happened** (e.g. the login failed), first check the evidence that the attempt finished (the error is visible), THEN check the unchanged state (URL, Login button). Otherwise the "unchanged" check can pass in the moment before a navigation starts
+- `toHaveURL('...')` with a string = the whole URL must match exactly; `toHaveURL(/.../)` with a regex = contains
+- `toBeHidden()` is the same as `not.toBeVisible()` but reads better; it passes whether the element is hidden or removed
+
+**Writing clear tests**
+
+- Make test data explain itself: `'wrong_password'` rather than `'secret_sauce123123123'`
+- Name tests after the expected behaviour, e.g. `'locked out user sees an error and stays on the login page'`
+- Apostrophes in strings: use double quotes (`"doesn't"`), escape it (`'doesn\'t'`), use backticks, or reword
+- One behaviour per test: the dismiss test only needs to check the error disappears. Other tests already cover staying on the login page
+
+**Waiting and timing**
+
+- `await expect(locator).toBeVisible()` **retries** for up to 5 seconds; `expect(await locator.isVisible()).toBe(true)` takes **one snapshot** and doesn't wait, which makes it flaky on slow pages. Always use the first form
+- Actions wait too: before clicking, Playwright checks the element is visible, stable, not covered and enabled
+- Where the waiting happens depends on the page: with `performance_glitch_user` the click took 5.1s, so the checks after it passed instantly
+- `expect` gives up after 5 seconds, but actions are only limited by the 30-second test timeout. For a known-slow check: `{ timeout: 10000 }`
+- The HTML report shows how long each step took, which is how to find slow steps (and performance bugs)
+
+**Soft assertions**
+
+- `expect.soft(...)` records a failure and **carries on**; the test still fails, and the report lists every failure from that run
+- Use them for independent checks (e.g. "is everything on this page?"). Use a normal (hard) `expect` first for anything the rest of the test depends on, like the login working
+- Each failing check waits the full timeout, so lots of soft failures make a run slow
+- Custom messages make failures readable: `expect.soft(locator, 'menu button should be visible')`
+
+**Keeping CI green**
+
+- Remove or fix deliberate failures before pushing, or mark a demonstration test with `test.fail()` so it only passes if it fails
+
+**Accessibility findings**
+
+- Positive: the error's close button has a clear accessible name ("Dismiss error")
+- Performance: `performance_glitch_user` takes about 5 seconds to log in
+
+**Commands**
+
+- `npx playwright test`: everything, all browsers
+- `npx playwright test tests/login.spec.ts --project=chromium --headed`: one file, one browser, visible
+- `npx playwright test -g "locked out"`: tests whose name matches
+- `npx playwright test --ui`: UI mode
+- `npx playwright show-report`: open the last report
