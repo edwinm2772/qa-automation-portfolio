@@ -230,3 +230,63 @@ git commit -m "Update Day 1 notes"
 - `npx playwright test -g "locked out"`: tests whose name matches
 - `npx playwright test --ui`: UI mode
 - `npx playwright show-report`: open the last report
+
+
+
+
+# Day 6
+
+- Learned the debugging tools: trace viewer, `--debug`, VS Code breakpoints, failure screenshots and video
+- Worked through a 6-test debugging challenge, deciding for each one whether it was a test bug, an app bug, or a timing problem
+
+- **Never trust a test you haven't seen fail.**
+- For every check, ask: *"If the feature broke, would this line go red?"*
+
+**Debugging challenge findings**
+
+| Test | What went wrong | Tool that helped | Type | Fix |
+| --- | --- | --- | --- | --- |
+| 1 | Button name was `'Log in'`, but the real name is "Login", so it timed out | Call log ("waiting for…") + video showed the button was there | Test bug | Use `'Login'` |
+| 2 | 6 "Add to cart" buttons, so a strict mode violation (failed instantly) | Error listed all 6 matches | Test bug | Narrow to the backpack's card with `.filter()`, or use its test ID |
+| 3 | Expected $29.90, received $29.99 | "Expected / Received" in the error | Test bug (the requirement says $29.99) | Correct the expected value |
+| 4 | **Passed wrongly**: username typo meant login failed, and `/saucedemo/` matches every page | Step list showed `Fill "standard_usr"`; trace showed the login page | Two test bugs: wrong data hidden by a weak check | Fix the username; check `/inventory/` AND "Products" visible; confirm it fails with the typo |
+| 5 | `problem_user` sees placeholder images (`sl-404`) instead of product photos | Received value + passes for `standard_user` + checked manually | App bug | Keep the test, mark it `test.fail()`, report the bug |
+| 6 | 3-second test timeout, but the slow user takes ~5 seconds to log in | Error (3000ms) + step timings in the report | Test bug (wrong tool for "can log in"), plus a performance issue in the app | Remove `setTimeout`; report the slowness separately |
+
+**How I tell a test bug from an app bug**
+
+- **Check the requirement first.** "Expected X, received Y" only says they disagree, not which one is wrong
+- If the element is clearly there and working but the test can't find it, it's the locator (test bug)
+- If the same test passes for another user or environment and the problem shows up when I try it manually, it's an app bug
+- **Only change a test when the test is wrong about the requirement, never just to make it pass.** Switching test 5 to `standard_user` would have hidden a real bug
+- One test, one question: "Does it work?" and "Is it fast enough?" are separate tests
+
+**What failure timings tell me**
+
+- ~30 second timeout: couldn't find the element (wrong locator, or it never appeared)
+- Instant failure: strict mode, the locator matched more than one element
+- ~5 seconds, then "Expected / Received": found the element, but its value was wrong
+- The 30-second test timeout covers the WHOLE test, so a slow page load leaves less time for the later steps
+
+**Why wrongly passing tests are the most dangerous**
+
+- A failing test gets investigated; a wrongly passing test gets trusted, sometimes for months
+- Things that make tests always pass: `expect()` with no matcher, checks that match every page (`/saucedemo/`), regexes that don't mean what I think, missing `await`
+- After a test passes, break it on purpose (change the expected value, use bad data, or remove the action) and confirm it goes red
+
+**Debugging tools**
+
+- `npx playwright test --trace on`, then `npx playwright show-report` and open the trace: before/after snapshots, network, console and errors for every step
+- Traces aren't recorded locally by default (`trace: 'on-first-retry'` and there are no local retries), so add `--trace on`
+- In the config `use: { }`: `screenshot: 'only-on-failure'` and `video: 'retain-on-failure'` attach evidence to failed tests (scroll below Test Steps in the report)
+- `npx playwright test tests/file.spec.ts:10 --project=chromium --debug` steps through one test in the Inspector
+- `await page.pause();` stops the test at that point in debug mode
+- VS Code: click next to a line number to set a breakpoint, then right-click the test and choose debug
+
+**Bug report: problem_user product images**
+
+- **Title:** problem_user sees placeholder images instead of product photos on the Products page
+- **Steps:** 1. Go to saucedemo.com 2. Log in as `problem_user` / `secret_sauce` 3. View the Products page
+- **Expected:** each product shows its own photo (e.g. a backpack for "Sauce Labs Backpack")
+- **Actual:** every product shows the same placeholder image (`/assets/sl-404-...jpg`)
+- **Evidence:** failure screenshot from the test report; the same test passes for `standard_user`
