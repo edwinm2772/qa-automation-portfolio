@@ -8,7 +8,7 @@ test("retrying", async ({ page }) => {
     await page.getByRole('button', { name: 'Login' }).click();
 
 
-    await expect(page.getByText('Products')).toBeVisible();       // retries
+    await expect(page.getByText('Products')).toBeVisible({ timeout: 15000 });       // retries
     expect(await page.getByText('Products').isVisible()).toBe(true); // checks once
 
 
@@ -17,7 +17,7 @@ test("retrying", async ({ page }) => {
 
 test('Soft assertions', async ({ page }) => {
     test.fail();
-     // logging in
+    // logging in
     await page.goto('https://www.saucedemo.com');
     await page.getByRole('textbox', { name: 'Username' }).fill('performance_glitch_user');
     await page.getByPlaceholder('Password').fill('secret_sauce');
