@@ -360,3 +360,62 @@ git commit -m "Update Day 1 notes"
 - `npx playwright test tests/cart.spec.ts:6`: the test starting on line 6
 - Shift+Alt+F: format the file
 - Shift+Alt+A: block comment `/* */`; Ctrl+/: line comment `//`
+
+
+
+# Day 9
+
+- Learned `test.describe`, `beforeEach`, custom fixtures and keeping test data in one place
+- Set `baseURL`, moved the users into `data/users.ts`, built `fixtures/pages.ts`, and rewrote `login.spec.ts` and `cart.spec.ts` to use them
+
+**baseURL**
+
+- `use: { baseURL: 'https://www.saucedemo.com' }` in `playwright.config.ts`
+- `page.goto('/')` and `toHaveURL('/inventory.html')` are worked out from it
+- Switching environment (e.g. a test site vs the live site) means changing one line
+
+**Test data**
+
+- `data/users.ts` exports a `users` object; tests use `users.standard.username`
+- Data that is the point of a test (`'wrong_password'`, `''`) stays in the test, so the test explains itself
+- Quotes mean exact text: `'users.standard.username'` types those words. Without quotes, it's the variable's value (`standard_user`)
+- Wrong data can make tests pass wrongly: with the quoted usernames, 4 of the 6 login tests would still pass. The "wrong password" test would pass because the *username* was wrong
+- Real passwords belong in environment variables or GitHub Secrets, not in code. It's fine here only because these are public demo logins
+
+**describe and hooks**
+
+- `test.describe('cart', () => { ... })` groups tests; the report shows `cart › test name`
+- `beforeEach` runs before every test. At the top level of a file it applies to every test in the file; inside a describe, only to that group
+- Shared setup goes in hooks; the inputs being tested stay in the test. In `login.spec.ts` the `beforeEach` only does `goto()`, because who logs in is the point of each test
+- Only make a describe when several tests share setup or a topic, not one per test
+- A `const` made inside `beforeEach` can't be seen by the test (different functions). Fixtures solve this
+
+**beforeEach vs beforeAll**
+
+- `beforeAll` runs once; `beforeEach` runs before every test
+- Each test gets a fresh browser context, like a new private window with no cookies. A login in `beforeAll` wouldn't carry over to the tests, and Playwright won't even allow `page` in `beforeAll`
+- This is test isolation: tests can't affect each other, and they can run in any order or in parallel
+- `beforeAll` is for one-off setup that doesn't need a page, e.g. creating test data through an API
+- To log in once, use saved login state: save the cookies once and load them into each test's fresh context
+
+**Fixtures**
+
+- `page` is a built-in fixture: Playwright creates it, gives it to the test, and cleans it up afterwards
+- Custom fixtures live in `fixtures/pages.ts`, built with `base.extend<PageObjects>({ ... })`, one recipe per page object:
+  `loginPage: async ({ page }, use) => { await use(new LoginPage(page)); }`
+- `use()` hands the object to the test and waits until the test finishes. Code before it is setup, code after it is clean-up (like `yield` in pytest)
+- Tests import `test` and `expect` from `'../fixtures/pages'` and ask for what they need: `async ({ page, loginPage, inventoryPage }) =>`
+- Each function lists its own fixtures: asking for one in `beforeEach` doesn't give it to the test
+- Only the fixtures a test asks for are created. `beforeEach` and the test share the same one, and every test gets fresh ones
+- Result: no `new ...Page(page)` lines left in the tests
+
+**Debugging**
+
+- Error on `test.describe`: `fixtures/pages.ts` was empty on disk (not saved), so `test` didn't exist. Turned on File → Auto Save
+- VS Code kept showing the old error after the fix: Ctrl+Shift+P → "TypeScript: Restart TS Server" (or "Developer: Reload Window")
+- `inventoryPage.openCart` without `()` doesn't call the method, so the cart never opened
+- Break check for fixtures: giving the `cartPage` recipe the wrong page object makes the cart tests fail
+
+**Commands**
+
+- `npx playwright test tests/login.spec.ts tests/cart.spec.ts --project=chromium`: run several files

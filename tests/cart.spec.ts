@@ -1,68 +1,42 @@
-import { test, expect } from '@playwright/test';
-import { LoginPage } from '../pages/LoginPage';
-import { InventoryPage } from '../pages/InventoryPage';
-import { CartPage } from '../pages/CartPage';
+import { test, expect } from '../fixtures/pages';
+import { users } from '../data/users';
 
+test.describe('cart', () => {
+    test.beforeEach(async ({ loginPage }) => {
+        await loginPage.goto();
+        await loginPage.login(users.standard.username, users.standard.password);
+    });
 
+    test('Adding the backpack updates its button and the cart badge', async ({ inventoryPage }) => {
+        await inventoryPage.addToCart('Sauce Labs Backpack');
 
-test('adding the backpack updates its button and the cart badge', async ({ page }) => {
-    const loginPage = new LoginPage(page);
-    const inventoryPage = new InventoryPage(page);
-    await loginPage.goto();
-    await loginPage.login('standard_user', 'secret_sauce');
-    await inventoryPage.addToCart('Sauce Labs Backpack');
+        await expect(inventoryPage.getRemoveButton('Sauce Labs Backpack')).toBeVisible();
+        await expect(inventoryPage.cartBadge).toHaveText('1');
+    });
 
-    await expect(inventoryPage.getRemoveButton('Sauce Labs Backpack')).toBeVisible();
-    await expect(inventoryPage.cartBadge).toHaveText('1');
+    test('Adding two items makes the cart badge show 2', async ({ inventoryPage }) => {
+        await inventoryPage.addToCart('Sauce Labs Backpack');
+        await inventoryPage.addToCart('Sauce Labs Bike Light');
+
+        await expect(inventoryPage.cartBadge).toHaveText('2');
+    });
+
+    test('Adding the backpack to the cart, then opening the cart shows the backpack', async ({ inventoryPage, cartPage }) => {
+        await inventoryPage.addToCart('Sauce Labs Backpack');
+        await inventoryPage.openCart();
+
+        await expect(cartPage.cartTitle).toBeVisible();
+        await expect(cartPage.getCartItem('Sauce Labs Backpack')).toBeVisible();
+    });
+
+    test('Removing backpack removes it from the cart, and the badge text disappears', async ({ inventoryPage, cartPage }) => {
+        await inventoryPage.addToCart('Sauce Labs Backpack');
+        await inventoryPage.openCart();
+        await cartPage.removeItem('Sauce Labs Backpack');
+
+        await expect(cartPage.getCartItem('Sauce Labs Backpack')).toBeHidden();
+        await expect(inventoryPage.cartBadge).toBeHidden();
+    });
 
 });
 
-
-/*
-Adding two items makes the badge show 2
-Opening the cart lists the backpack
-Removing the backpack empties the cart, and the badge disappears
-*/
-
-
-test('adding two items makes the cart badge show 2', async ({ page }) => {
-    const loginPage = new LoginPage(page);
-    const inventoryPage = new InventoryPage(page);
-    await loginPage.goto();
-    await loginPage.login('standard_user', 'secret_sauce');
-    await inventoryPage.addToCart('Sauce Labs Backpack');
-    await inventoryPage.addToCart('Sauce Labs Bike Light');
-
-    await expect(inventoryPage.getRemoveButton('Sauce Labs Backpack')).toBeVisible();
-    await expect(inventoryPage.cartBadge).toHaveText('2');
-});
-
-
-
-test('Adding the backpack to the cart, then opening the cart shows the backpack', async ({ page }) => {
-    const loginPage = new LoginPage(page);
-    const inventoryPage = new InventoryPage(page);
-    const cartPage = new CartPage(page);
-    await loginPage.goto();
-    await loginPage.login('standard_user', 'secret_sauce');
-    await inventoryPage.addToCart('Sauce Labs Backpack');
-    await inventoryPage.cartButton.click();
-
-    await expect(cartPage.cartTitle).toBeVisible();
-    await expect(cartPage.getCartItem('Sauce Labs Backpack')).toBeVisible();
-});
-
-
-test('Removing backpack empties the cart, and the badge text disappears', async ({ page }) => {
-    const loginPage = new LoginPage(page);
-    const inventoryPage = new InventoryPage(page);
-    const cartPage = new CartPage(page);
-    await loginPage.goto();
-    await loginPage.login('standard_user', 'secret_sauce');
-    await inventoryPage.addToCart('Sauce Labs Backpack');
-    await inventoryPage.cartButton.click();
-    await cartPage.removeItem('Sauce Labs Backpack');
-
-    await expect(cartPage.getCartItem('Sauce Labs Backpack')).toBeHidden();
-    await expect(inventoryPage.cartBadge).toBeHidden();
-})
