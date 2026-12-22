@@ -290,3 +290,73 @@ git commit -m "Update Day 1 notes"
 - **Expected:** each product shows its own photo (e.g. a backpack for "Sauce Labs Backpack")
 - **Actual:** every product shows the same placeholder image (`/assets/sl-404-...jpg`)
 - **Evidence:** failure screenshot from the test report; the same test passes for `standard_user`
+
+
+
+# Day 8
+
+- Learned the Page Object Model and built three page objects in `pages/`: `LoginPage`, `InventoryPage` and `CartPage`
+- Rewrote the six login tests to use them, and wrote `cart.spec.ts`: badge shows 1, badge shows 2, the cart lists the backpack, removing it empties the cart
+- Fixed a flaky test that failed in CI
+
+**Page objects**
+
+- One class per page. It holds that page's locators (written once) and its actions (methods named after what a user does, e.g. `login()`, `addToCart()`)
+- If a locator changes, it's fixed in one place: a wrong button name in `LoginPage` turns all six login tests red
+- Page objects do the actions; `expect` stays in the tests. The test decides what's correct, so the same action can be reused by tests that expect different things, and failures point at the line stating the requirement
+- To let a test check something, expose it as a property (`cartBadge`) or a method that returns a Locator (`getItemCard(name)`)
+- Only add elements the tests actually use. Repeated elements (6 product cards, 6 "Add to cart" buttons) get a method that takes the product name, not a property each
+- Anything that depends on a parameter goes in a method, not the constructor. A constructor locator for "Add to cart" would match all six buttons (strict mode)
+- A test can use several page objects, all given the same `page`. `page` means one browser tab, not one page of the site
+
+**Why locators in the constructor don't fail before the page loads**
+
+- Locators are lazy: creating one only describes how to find the element. Playwright doesn't search the page until an action or `expect` uses it
+
+**TypeScript classes**
+
+- `export class LoginPage { }`: `export` lets test files import it. Class names start with a capital letter
+- The declarations (`readonly loginButton: Locator;`) list the properties and their types; the constructor fills them in (`this.loginButton = ...`)
+- Like Python: `constructor` = `__init__`, `this` = `self`
+- "Property has no initializer" = declared but not set in the constructor
+- `readonly` = can't be changed after the constructor sets it
+- `this.page = page` stores the page so methods like `goto()` can use it later
+- Only make a function `async` if it uses `await` (it talks to the browser: goto, click, fill). `getItemCard()` just builds a locator, so it isn't async. An async function returns a Promise, not a Locator
+- Types are lower case: `string`, `number`, `boolean`. `String` is a different (wrapper) type, and `hasText` rejects it
+- Use `const` unless the variable gets reassigned, then `let`
+- `''` is an empty string (a value). Leaving an argument out gives `undefined`. `''` and `""` are identical
+- Joining text: `'Remove ' + name` or `` `Remove ${name}` `` (backticks)
+
+**Locators**
+
+- `name` in `getByRole` is the accessible name (a button's visible text), not the HTML `name` attribute (`remove-sauce-labs-fleece-jacket`)
+- Name matching ignores capitals and matches part of the name by default
+- A regex matches part of the name: `/^cart/` means "starts with cart", useful when the name changes ("cart, empty", "cart, 1")
+- `.filter({ hasText })` matches text anywhere in the card, including the description, so use full product names
+- To pick one of several identical buttons, search inside the right card first
+
+**Debugging**
+
+- `toBeVisible can be only used with Locator object, was called with undefined` = the property didn't exist when the test ran. The cause was an unsaved `CartPage.ts`: Playwright runs what's saved on disk, not what's on screen
+- The cart badge disappears when the cart is empty; it doesn't become empty text. Check it with `toBeHidden()`. The cart icon is always there; the badge only exists when there are items
+- Tests 3 and 4 failed together, but only test 3 used the title. Comparing what failing tests have in common points to the shared step
+
+**Flaky test in CI**
+
+- `retrying` (`performance_glitch_user`, about 5s to log in) failed in CI on all 3 tries: `element(s) not found` after 5000ms
+- A test that passed before isn't necessarily reliable. Timings close to the limit make it flaky, and CI machines are slower and less consistent than my PC
+- Fix: `{ timeout: 15000 }` on the slow check. Rule: about 2–3 times the normal time, never above the 30-second test timeout (that covers the whole test, so 50000 could never be reached)
+- Finding failures: Actions tab → failed run → test job → "Run Playwright tests" step. `[browser]` in brackets shows which browser. Download the playwright-report artifact for screenshots and traces
+
+**Good habits**
+
+- Commit after each working step, so there's always a working version to go back to
+- After a test passes, break it on purpose and check it goes red
+
+**Commands and shortcuts**
+
+- `npx playwright test tests/cart.spec.ts --project=chromium`: one file, one browser
+- `npx playwright test tests/cart.spec.ts -g "backpack"`: tests whose name contains "backpack"
+- `npx playwright test tests/cart.spec.ts:6`: the test starting on line 6
+- Shift+Alt+F: format the file
+- Shift+Alt+A: block comment `/* */`; Ctrl+/: line comment `//`
