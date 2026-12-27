@@ -26,7 +26,7 @@ export class InventoryPage {
         this.productsTitle = page.getByText('Products', { exact: true });
         this.cartBadge = page.locator('[data-test="shopping-cart-badge"]')
         this.cartButton = page.getByRole('button', { name: /^Cart/ });
-        this.inventoryItems = page.locator('[data-test="inventory-item"]')
+        this.inventoryItems = page.locator('[data-test="inventory-item"]');
 
     }
 

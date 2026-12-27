@@ -27,6 +27,10 @@ export class CartPage {
         await card.getByRole('button', { name: 'Remove' }).click();
     }
 
+    async checkout(){
+        await this.checkoutButton.click();
+    };
+
 
 
 }

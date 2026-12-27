@@ -2,11 +2,17 @@ import { test as base } from '@playwright/test';
 import { InventoryPage } from '../pages/InventoryPage';
 import { CartPage } from '../pages/CartPage';
 import { LoginPage } from '../pages/LoginPage';
+import { CheckoutInfoPage } from '../pages/checkoutInfoPage';
+import { CheckoutOverviewPage } from '../pages/CheckoutOverviewPage';
+import { CheckoutCompletePage } from '../pages/CheckoutCompletePage';
 
 type PageObjects = {
     loginPage: LoginPage;
     inventoryPage: InventoryPage;
     cartPage: CartPage;
+    checkoutInfoPage: CheckoutInfoPage
+    checkoutOverviewPage: CheckoutOverviewPage
+    checkoutCompletePage: CheckoutCompletePage
 };
 
 export const test = base.extend<PageObjects>({
@@ -18,6 +24,15 @@ export const test = base.extend<PageObjects>({
     },
     cartPage: async ({ page }, use) => {
         await use(new CartPage(page));
+    },
+    checkoutInfoPage: async ({ page }, use) => {
+        await use(new CheckoutInfoPage(page));
+    },
+    checkoutOverviewPage: async ({ page }, use) => {
+        await use(new CheckoutOverviewPage(page));
+    },
+    checkoutCompletePage: async ({ page }, use) => {
+        await use(new CheckoutCompletePage(page));
     }
 });
 

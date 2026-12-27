@@ -12,6 +12,8 @@ Automated UI tests for an online shopping platform (Sauce Demo), written with Pl
 ## Bugs found
 - `problem_user` sees placeholder images instead of product photos.
   The test is kept and marked as a known failure until it's fixed.
+- The checkout item total isn't rounded for some baskets (e.g. $59.980000000000004). 
+  The test is kept and marked as a known failure.
 
 
 ## Tech

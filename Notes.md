@@ -419,3 +419,15 @@ git commit -m "Update Day 1 notes"
 **Commands**
 
 - `npx playwright test tests/login.spec.ts tests/cart.spec.ts --project=chromium`: run several files
+
+
+# Day 10
+
+- **Bug report: item total not rounded on the checkout overview**
+
+- **Title:** Item total shows extra decimal places for some baskets
+- **Steps:** 1. Log in as `standard_user` 2. Add Sauce Labs Bike Light and Sauce Labs Fleece Jacket 3. Open the cart, check out, fill in the details, continue
+- **Expected:** Item total: $59.98
+- **Actual:** Item total: $59.980000000000004 (tax and total are rounded correctly)
+- **Likely cause:** floating point addition (9.99 + 49.99) displayed without rounding to 2 decimal places
+- **Evidence:** test failure, Expected "Item total: $59.98", Received "Item total: $59.980000000000004"
