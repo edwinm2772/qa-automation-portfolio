@@ -3,7 +3,7 @@ import { type Page, type Locator } from '@playwright/test';
 
 export class CheckoutInfoPage {
     readonly page: Page;
-    readonly checkoutTitle: Locator;
+    readonly title: Locator;
     readonly firstNameInput: Locator;
     readonly lastNameInput: Locator;
     readonly zipInput: Locator;
@@ -13,7 +13,7 @@ export class CheckoutInfoPage {
 
     constructor(page: Page) {
         this.page = page;
-        this.checkoutTitle = page.getByText('Checkout: Your Information', { exact: true });
+        this.title = page.getByText('Checkout: Your Information', { exact: true });
         this.firstNameInput = page.getByRole('textbox', { name: 'First Name' });
         this.lastNameInput = page.getByRole('textbox', { name: 'Last Name' });
         this.zipInput = page.getByRole('textbox', { name: 'Zip/Postal Code' });
@@ -28,7 +28,7 @@ export class CheckoutInfoPage {
         await this.zipInput.fill(postalCode);
     };
 
-    async clickContinueButton() {
+    async continueToOverview() {
         await this.continueButton.click();
     };
 
