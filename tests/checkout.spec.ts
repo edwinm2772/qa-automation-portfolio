@@ -1,6 +1,11 @@
 import { test, expect } from '../fixtures/pages';
 import { users } from '../data/users';
 import { checkoutData } from '../data/checkout';
+import { LoginPage } from '../pages/LoginPage';
+import { InventoryPage } from '../pages/InventoryPage';
+import { CartPage } from '../pages/CartPage';
+import { CheckoutInfoPage } from '../pages/CheckoutInfoPage';
+import { CheckoutOverviewPage } from '../pages/CheckoutOverviewPage';
 
 
 
@@ -72,3 +77,68 @@ test.describe('Checkout bugs', () => {
     });
 });
 
+
+
+test.describe('checkout information form validation', () => {
+    test.beforeEach(async ({ loginPage, inventoryPage, cartPage, checkoutInfoPage }) => {
+        await loginPage.goto();
+        await loginPage.login(users.standard.username, users.standard.password);
+        await inventoryPage.addToCart('Sauce Labs Fleece Jacket');
+        await inventoryPage.openCart();
+        await cartPage.checkout();
+        await expect(checkoutInfoPage.title).toBeVisible();
+    });
+
+    const errorCases = [
+        { name: 'first name missing', info: { ...checkoutData.validCustomer, firstName: '' }, error: 'Error: First Name is required' },
+        { name: 'last name missing', info: { ...checkoutData.validCustomer, lastName: '' }, error: 'Error: Last Name is required' },
+        { name: 'zip code missing', info: { ...checkoutData.validCustomer, zip: '' }, error: 'Error: Postal Code is required' },
+        { name: 'all fields missing', info: { ...checkoutData.validCustomer, firstName: '', lastName: '', zip: '' }, error: 'Error: First Name is required' },
+        { name: 'first and last name missing', info: { ...checkoutData.validCustomer, firstName: '', lastName: '' }, error: 'Error: First Name is required' }
+    ];
+
+    for (const c of errorCases) {
+        test(`shows an error when ${c.name}`, async ({ checkoutInfoPage }) => {
+            await checkoutInfoPage.fillInfo(c.info.firstName, c.info.lastName, c.info.zip);
+            await checkoutInfoPage.continueToOverview();
+
+            await expect(checkoutInfoPage.errorMessage).toHaveText(c.error);
+        });
+    }
+
+    const acceptedCases = [
+        { name: '1 character first name', info: { ...checkoutData.validCustomer, firstName: 'A' } },
+        { name: '1 character postal code', info: { ...checkoutData.validCustomer, zip: '1' } },
+        { name: 'spaces around real text', info: { ...checkoutData.validCustomer, firstName: ' Edwin ' } },
+        { name: 'Very long input', info: { ...checkoutData.validCustomer, firstName: 'A'.repeat(200) } },
+        { name: 'Apostrophe in last name', info: { ...checkoutData.validCustomer, lastName: "O'Byrne" } },
+        { name: 'Hyphen in last name', info: { ...checkoutData.validCustomer, lastName: 'Mary-Anne' } },
+        { name: 'Accent in first name', info: { ...checkoutData.validCustomer, firstName: 'Zoë' } },
+        { name: 'Space in last name', info: { ...checkoutData.validCustomer, lastName: 'Mary Anne' } }
+    ]
+
+    for (const c of acceptedCases) {
+        test(`data validation is accepted when ${c.name}`, async ({ checkoutInfoPage, checkoutOverviewPage }) => {
+            await checkoutInfoPage.fillInfo(c.info.firstName, c.info.lastName, c.info.zip);
+            await checkoutInfoPage.continueToOverview();
+
+            await expect(checkoutOverviewPage.title).toBeVisible();
+        });
+    }
+
+
+    test('Filling in the first name with only spaces is not accepted', async ({ checkoutInfoPage }) => {
+        test.fail(true, 'Known bug: a first name of only spaces is accepted');
+        await checkoutInfoPage.fillInfo('   ',  checkoutData.validCustomer.lastName, checkoutData.validCustomer.zip);
+        await checkoutInfoPage.continueToOverview();
+        await expect(checkoutInfoPage.errorMessage).toHaveText('Error: First Name is required');
+    });
+
+    test('Filling in the postal code with only spaces is not accepted', async ({ checkoutInfoPage }) => {
+        test.fail(true, 'Known bug: a postal code of only spaces is accepted');
+        await checkoutInfoPage.fillInfo(checkoutData.validCustomer.firstName, checkoutData.validCustomer.lastName, '   ');
+        await checkoutInfoPage.continueToOverview();
+        await expect(checkoutInfoPage.errorMessage).toHaveText('Error: Postal Code is required');
+    });
+
+});

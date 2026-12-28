@@ -431,3 +431,9 @@ git commit -m "Update Day 1 notes"
 - **Actual:** Item total: $59.980000000000004 (tax and total are rounded correctly)
 - **Likely cause:** floating point addition (9.99 + 49.99) displayed without rounding to 2 decimal places
 - **Evidence:** test failure, Expected "Item total: $59.98", Received "Item total: $59.980000000000004"
+
+-**Bug report: checkout details input form accepts black spaces as a valid input
+- **Steps:** 1. Log in as `standard_user` 2. Add Sauce Labs Bike Light. 3. Open the cart, check out. 4. When filling in the details, fill in either First Name, Last Name, Zip/Postal Code, or any combination of those with only spaces. 5. Click continue
+- **Expected** An error message shows asking the user to fill in the right field
+- **Actual:** The validation accepts it as valid and moves onto the checkout overview page
+- **Evidence:** test failure, Expected "Error: First Name is required", Recieved: Continued onto checkout overview page
