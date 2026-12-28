@@ -18,6 +18,8 @@ export class InventoryPage {
     readonly cartBadge: Locator;
     readonly cartButton: Locator;
     readonly inventoryItems: Locator;
+    readonly sortOptions: Locator;
+    readonly prices: Locator
 
 
 
@@ -27,6 +29,8 @@ export class InventoryPage {
         this.cartBadge = page.locator('[data-test="shopping-cart-badge"]')
         this.cartButton = page.getByRole('button', { name: /^Cart/ });
         this.inventoryItems = page.locator('[data-test="inventory-item"]');
+        this.sortOptions = page.getByRole('combobox', { name: 'Sort Products' });
+        this.prices = page.locator('[data-test="inventory-item-price"]')
 
     }
 
@@ -52,7 +56,15 @@ export class InventoryPage {
         await this.cartButton.click();
     }
 
+    async sortBy(option: string) {
+        await this.sortOptions.selectOption(option)
+    }
 
+    async getPrices() {
+        const texts = this.prices.allTextContents();
+        const pricesList = (await texts).map(value => Number(value.replace('$', '')))
+        return pricesList
+    }
 
 
 }

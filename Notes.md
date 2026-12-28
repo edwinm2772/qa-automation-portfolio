@@ -423,6 +423,122 @@ git commit -m "Update Day 1 notes"
 
 # Day 10
 
+- Wrote the full checkout journey (login → order confirmation) with `test.step`, plus three new page objects: `CheckoutInfoPage`, `CheckoutOverviewPage`, `CheckoutCompletePage`
+- Tested the checkout form with equivalence partitioning and boundary values, as data-driven tests (16 tests)
+- Wrote price sorting tests (low to high, high to low)
+- Found two more bugs: the item total isn't rounded for some baskets, and spaces-only values are accepted in the form
+
+**E2E journey tests**
+
+- One test follows the most common successful path. Variations (removing an item, form errors) get their own focused tests
+- Check you arrived at each screen with one checkpoint, but don't re-test what other tests already cover. If something breaks, the test fails fast at the right screen, instead of a 30-second timeout on the next action
+- Several checks in one test are fine here: the journey is the behaviour being tested
+- Plan first: one path, an expected result after every action, and exact values (the data typed in, the exact totals)
+- **Why not make every test an E2E journey?** They're slow, and when one fails it tells you less about what broke. One broken step also blocks everything after it. So: a few E2E tests for the most important paths, and many small focused tests (the "test pyramid")
+
+**test.step**
+
+- `await test.step('log in', async () => { ... });` groups lines under a name. It doesn't change what runs
+- Needs `await`, like any action. Without it the test can finish before the step runs
+- The step can use the outer test's fixtures: a function inside another function can see its variables (unlike `beforeEach` and the test, which are separate functions side by side)
+- The report shows each named step with its timing, and which step failed. The trace viewer groups actions by step too
+- Use it for tests that cross several screens or run past about 10 lines. Write the step names first as a skeleton, then fill them in
+
+**Page objects for checkout**
+
+- One per screen: each screen has different elements, names don't clash (each can have its own `title`), and changes stay in one small file
+- Parts on every page (the cart badge) can be reused: `inventoryPage.cartBadge` works on any screen, because a locator is just a description and all fixtures share the same tab. A shared `Header` component class would be the tidier long-term fix
+- Fixture names vs class names: tests ask for `loginPage` (the fixture), and the recipe does `new LoginPage(page)` (the class)
+- File name capitals: Windows ignores them, but GitHub's Linux CI doesn't. An import of `checkoutInfoPage` worked locally but failed in CI with "Cannot find module" for `CheckoutInfoPage.ts`. `git ls-files pages` shows the names Git has stored
+
+**Checking prices**
+
+- Use `toHaveText` with the full text, e.g. `toHaveText('Item total: $39.98')`. It needs an exact match (it only tidies up spaces)
+- `toContainText('$59.98')` would wrongly pass on `$59.980000000000004`, because that text contains `$59.98`
+- `exact: true` is for finding elements (`getByText`, `getByRole`). `toHaveText` is already exact. `toContainText` is the partial check
+- Tax appears to be 8%, rounded to the nearest penny. This was worked out from the values on screen, so it's an assumption, not a documented rule
+- For a fixed basket, hard-code the expected values. A test that calculates the answer with the same formula as the app can share the app's mistake
+- Checks that don't depend on the tax rate: item total = the item prices added together; total = item total + tax
+- Floating point: computers can't store most decimals exactly (`0.1 + 0.2` = `0.30000000000000004`). Round with `toFixed(2)` (gives a string) or work in pennies
+
+**test.fail()**
+
+- It counts **any** failure as the expected one, so it can hide a broken setup. Only trust a `test.fail()` test while the journey (which uses the same screens) passes
+- Before trusting one, remove `test.fail()`, run it, and read the failure to confirm it fails because of the bug
+- My spaces-only tests were first missing the Continue click: no error ever appeared, so they failed for the wrong reason, and `test.fail()` showed them green
+- A normal `expect` stops the test at the first failure, so lines after it don't run (`expect.soft` carries on). A known-bug test should check only that bug
+- Note format: `'Known bug: <what the app actually does>'`. At work, add the ticket number. GitHub Issues could do the same here
+
+**Equivalence partitioning and boundary values**
+
+- Equivalence partitioning: split inputs into groups the app should treat the same way, then test one value from each group
+- Boundary values: test on and either side of the edges where behaviour changes (empty vs 1 character, spaces only, very long input)
+- Change one field at a time from a valid baseline (Edwin / Mears / S1 1AA), so a failure points at one field
+- Include real names that aren't plain letters: O'Brien, Smith-Jones, Zoë, Mary Ann. Forms that reject these are a classic real-world bug
+- Separate what the app **does** from what I think it **should** do. "Numbers not allowed" was my opinion, not a documented rule
+- Sort the results into three groups:
+  - **Confirmed:** these become tests
+  - **Finding:** a likely bug. Write a `test.fail()` test and a bug report
+  - **Question:** the right behaviour isn't clear. Ask the product owner
+- What I found: the form only checks whether each field is empty, and when several are empty it shows the First Name error first
+
+**Data-driven (parameterised) tests**
+
+- An array of cases, with a `for...of` loop **around** `test(...)`, makes one separate test per case. Each passes or fails on its own, and adding a case is one line
+- The loop goes outside the test, not inside it. Inside, it would be one test that stops at the first failing case
+- Each test needs a unique name: `` `shows an error when ${c.name}` `` with backticks (single quotes don't fill in `${...}`)
+- One loop = the same steps and the same kind of check. Different checks get separate arrays and loops (errors vs accepted), not an `if` inside the test
+- `{ ...checkoutData.validCustomer, firstName: '' }` copies every field, then replaces one (like `{**valid, 'firstName': ''}` in Python)
+- Key typos are silent: `firstname: 'A'` adds a **new** key instead of replacing `firstName`, so the test typed "Edwin" and passed without testing a 1-character name. TypeScript doesn't warn unless the array has a type: `const cases: { name: string; info: typeof checkoutData.validCustomer }[] = [...]`
+- `--list` shows the generated test names without running them
+
+**Sorting and comparing arrays**
+
+- The sort dropdown is a `<select>`: use `selectOption('Price (low to high)')`, not `click()`. It matches the label or the value (`'lohi'`)
+- `getPrices()` is `async` because it talks to the browser (unlike `getItemCard()`, which only builds a locator):
+  - `const texts = await this.prices.allTextContents();` gives `['$29.99', '$9.99', ...]`
+  - `return texts.map(text => Number(text.replace('$', '')));` gives `[29.99, 9.99, ...]`
+  - It must `return` the result, otherwise it gives `undefined`. The return type `Promise<number[]>` makes TypeScript flag a missing return
+- `allTextContents()` takes a snapshot and doesn't retry like `expect` (same idea as `isVisible()`)
+- JavaScript's default sort is **text** sort: `"15.99"` comes before `"7.99"` because "1" comes before "7". Python's `sorted()` handles numbers; JavaScript doesn't
+- For numbers, pass a compare function: `(a, b) => a - b` for low to high, `(a, b) => b - a` for high to low
+  - It compares two items: a negative answer means `a` goes first, positive means `b` goes first, zero keeps their order
+  - Naming them helps: `const lowToHigh = (a: number, b: number) => a - b;`
+- `.sort()` changes the original array. `const copy = prices` doesn't copy it: it's the same array with a second name (like `b = a` for a Python list)
+- Make a real copy with `[...prices]`, or use `prices.toSorted(lowToHigh)`, which returns a new sorted array and leaves the original alone. If VS Code underlines `toSorted`, `[...prices].sort(lowToHigh)` does the same
+- The test: `expect(prices).toEqual(prices.toSorted(lowToHigh));` compares what the page shows with the correct order
+- `toEqual` compares the **contents** of arrays. `toBe` and `===` check whether they're the **same object**
+- `expect(something)` with no matcher never fails: the check is in the matcher (`.toEqual(...)`, `.toBe(...)`)
+- Checks on values you already have (like arrays) don't need `await`. Only checks that wait on the page do
+- Break check: sort high to low but keep the low-to-high check. It must fail (it showed both arrays, reversed)
+
+**Flaky tests: a slow laptop, not a broken test**
+
+- One form test failed only on WebKit, and only sometimes, when the whole suite ran. Once the first name was empty when Continue was clicked; once the checkout page took more than 5 seconds to appear, so the `beforeEach` checkpoint failed
+- `--repeat-each=10` runs a test 10 times to check it's reliable: 9 passed, 1 failed
+- The trace showed the failing step was the `beforeEach` title check, not the fill: the test never reached the form. Read which step is red before guessing
+- With `--workers=1` (one browser at a time) it passed 10 out of 10, so the cause was my laptop being overloaded by many browsers running in parallel, not the test
+- Fix: fewer local workers in `playwright.config.ts`: `workers: process.env.CI ? 1 : 2`. CI already used 1 worker
+- Don't just rely on retries: they re-run a flaky test until it passes and hide the problem. Gather evidence first (repeat runs, traces, fewer workers)
+- Compare a failing trace with a passing one: the 401 errors in the Console tab were Sauce Demo's own background requests, unrelated to the test
+- If a test were still flaky with fewer workers, a fix would be retrying the fill until the values stick: `expect(async () => { ... }).toPass()`
+
+**Mistakes to watch for**
+
+- Missing `await`: three times today (`backHome()`, `test.step`, an `expect` in `beforeEach`). A lint rule called `no-floating-promises` can catch these automatically
+- Forgetting `goto()` when there's no `beforeEach` to do it
+- Unsaved files: turn on File → Auto Save
+
+**Commands and shortcuts**
+
+- `npx playwright test tests/checkout.spec.ts --list --project=chromium`: list test names without running them
+- `npx playwright test -g "Sorting by"`: matching tests across all files
+- `npx playwright test -g "1 character first name" --project=webkit --repeat-each=10 --workers=1`: run one test 10 times, one at a time
+- `--trace retain-on-failure`: keep traces only for failed runs
+- `git ls-files pages`: file names as Git stores them
+- F2 in VS Code: rename something everywhere it's used
+
+
 - **Bug report: item total not rounded on the checkout overview**
 
 - **Title:** Item total shows extra decimal places for some baskets
@@ -437,3 +553,8 @@ git commit -m "Update Day 1 notes"
 - **Expected** An error message shows asking the user to fill in the right field
 - **Actual:** The validation accepts it as valid and moves onto the checkout overview page
 - **Evidence:** test failure, Expected "Error: First Name is required", Recieved: Continued onto checkout overview page
+
+**Questions for the product owner (checkout information form)**
+
+- Names containing numbers (e.g. "Edwin2") are accepted. Should they be?
+- The postal code isn't checked for format: "12345", "S1 1AA" and "ABC" are all accepted. Which countries do we ship to, and should the format be validated?

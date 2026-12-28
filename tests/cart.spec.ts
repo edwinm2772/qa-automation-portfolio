@@ -38,5 +38,19 @@ test.describe('cart', () => {
         await expect(inventoryPage.cartBadge).toBeHidden();
     });
 
+    test('Sorting by low to high works as intended', async ({ inventoryPage }) => {
+        await inventoryPage.sortBy('lohi');
+        const prices = await inventoryPage.getPrices();
+        const sortedPrices = prices.toSorted((a, b) => a - b);
+        expect(prices).toEqual(sortedPrices);
+    });
+
+     test('Sorting by high to low works as intended', async ({ inventoryPage }) => {
+        await inventoryPage.sortBy('hilo');
+        const prices = await inventoryPage.getPrices();
+        const sortedPrices = prices.toSorted((a, b) => b - a);
+        expect(prices).toEqual(sortedPrices);
+    });
+
 });
 
