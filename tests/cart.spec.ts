@@ -29,7 +29,7 @@ test.describe('cart', () => {
         await expect(cartPage.getCartItem('Sauce Labs Backpack')).toBeVisible();
     });
 
-    test('Removing backpack removes it from the cart, and the badge text disappears', async ({ inventoryPage, cartPage }) => {
+    test('Removing backpack removes it from the cart, and the badge text disappears',{ tag: '@smoke' }, async ({ inventoryPage, cartPage }) => {
         await inventoryPage.addToCart('Sauce Labs Backpack');
         await inventoryPage.openCart();
         await cartPage.removeItem('Sauce Labs Backpack');
@@ -38,7 +38,7 @@ test.describe('cart', () => {
         await expect(inventoryPage.cartBadge).toBeHidden();
     });
 
-    test('Sorting by low to high works as intended', async ({ inventoryPage }) => {
+    test('Sorting by low to high works as intended',{ tag: '@smoke' }, async ({ inventoryPage }) => {
         await inventoryPage.sortBy('lohi');
         const prices = await inventoryPage.getPrices();
         const sortedPrices = prices.toSorted((a, b) => a - b);

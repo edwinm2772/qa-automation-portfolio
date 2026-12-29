@@ -25,7 +25,7 @@ import { users } from '../data/users';
       await expect(loginPage.loginButton).toBeVisible();
     });
 
-    test('User types in the wrong password and receives an error message', async ({ page, loginPage }) => {
+    test('User types in the wrong password and receives an error message',{ tag: '@smoke' }, async ({ page, loginPage }) => {
       await loginPage.login(users.standard.username, 'wrong_password');
 
       await expect(loginPage.error).toContainText('do not match');

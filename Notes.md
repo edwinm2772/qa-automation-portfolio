@@ -558,3 +558,117 @@ git commit -m "Update Day 1 notes"
 
 - Names containing numbers (e.g. "Edwin2") are accepted. Should they be?
 - The postal code isn't checked for format: "12345", "S1 1AA" and "ABC" are all accepted. Which countries do we ship to, and should the format be validated?
+
+
+# Day 11
+
+- Learned how projects, workers, retries and tags work, and set up a quick smoke test subset
+- Added a Mobile Chrome project (smoke tests only), tagged 4 smoke tests and 4 known bugs, and added npm scripts
+- Fixed a flaky WebKit problem where the first form field sometimes lost its value
+
+**Projects**
+
+- A project is a named set of settings, and every test runs once per project (e.g. Chromium, Firefox, WebKit)
+- A project can be a device too: `Mobile Chrome` emulates a phone screen with touch support
+- All tests passed on Mobile Chrome. Locators based on roles, accessible names and test IDs don't depend on layout, so they work on desktop and mobile
+- Each extra project runs the whole suite again, so I keep Mobile Chrome for smoke tests only (`grep: /@smoke/` in the project)
+- It's emulation, not a real phone (still desktop Chromium underneath). Real-device testing needs a service like BrowserStack
+
+**Workers (Chromium only)**
+
+| Workers | Time | Speed-up compared with 1 worker |
+|---|---|---|
+| 1 | 1 min 45s | – |
+| 2 | 48s | about 2.2× |
+| 5 | 26s | about 4× |
+
+- 1 → 2 workers roughly halves the time, because most test time is spent waiting for pages and the network
+- The gains shrink as you add more: every worker starts its own browser, and they end up competing for the processor. That's when tests get flaky (Day 10)
+- My config: 2 workers locally, 1 on CI. `fullyParallel: true` lets tests in the same file run at the same time, which only works because tests are isolated
+- Sharding (`--shard=1/3`) splits a big suite across several CI machines
+
+**Retries**
+
+- `--retries=2` re-runs a failed test up to 2 more times
+- A test that fails and then passes on a retry is labelled **flaky** in the report, with a tab for each attempt
+- `trace: 'on-first-retry'` records a trace only when a test retries, so CI captures evidence of the first failure
+- Demo: a test that fails 50% of the time, run 20 times with 2 retries:
+  - 13 passed, 5 flaky, 2 failed
+  - Maths: it only shows as failed if all 3 attempts fail, ½ × ½ × ½ = 1 in 8
+- 7 of 20 runs failed at least once, but only 2 showed red. Retries hid 5 of 7 failures
+- **Risk of retries:** they make CI look healthier than the tests are. "Flaky" is a warning to investigate, not a pass
+- **When they're useful:** occasional failures caused by the environment (a slow network, a busy machine) that would otherwise block a whole CI run
+
+**Tags**
+
+- Tag a test in an object between its name and its function: `test('name', { tag: '@smoke' }, async ({ ... }) => { ... })`
+- Several tags: `{ tag: ['@known-bug', '@checkout'] }`. Tag a whole group: `test.describe('checkout bugs', { tag: '@known-bug' }, () => { ... })`
+- `--grep @smoke` runs only tests with that tag; `--grep-invert @known-bug` runs everything except them; `--list` shows which tests match without running them
+- A tag chooses which tests run; `test.fail()` says a test is expected to fail. Known-bug tests have both
+- In PowerShell, put tags in quotes: `--grep "@smoke"`. Without quotes PowerShell treats `@smoke` as a variable ("The variable '$smoke' cannot be retrieved")
+- A project can run only tagged tests: `grep: /@smoke/` in the Mobile Chrome project
+
+**My smoke tests**
+
+| Smoke test | What it covers | Why |
+|---|---|---|
+| Checkout journey | login → products → cart → checkout → confirmation | Customers can buy things: the shop's main purpose |
+| Wrong password shows an error | Login rejecting bad credentials | Security: a login that accepted any password would be serious |
+| Sort low to high | Browsing the products page | A key feature the journey doesn't touch |
+| Remove an item from the cart | Changing the cart | Common, and not part of the journey |
+
+- Good smoke tests cover the most important things customers do, are reliable, don't overlap much, and don't include known bugs
+- An E2E journey makes a strong smoke test: it answers "can a customer buy something?" Separate login or add-to-cart smoke tests would only overlap with it
+- Gaps: logging out and the product detail pages aren't tested yet
+- Known bugs tagged `@known-bug` (4): item total rounding, spaces-only first name, spaces-only postal code, `problem_user` product images
+
+**npm scripts**
+
+- In `package.json`: `"test": "playwright test"` and `"test:smoke": "playwright test --grep @smoke"`
+- Run with `npm test` (this one doesn't need `run`) and `npm run test:smoke`
+- Why: it's a standard convention, it lists the ways to run the suite in one place, it avoids terminal quoting problems, and CI can use the same command
+- JSON is strict about commas: a missing or extra one breaks the whole file
+
+**Other annotations**
+
+- `test.skip()`: don't run this test. It can depend on the browser: `test.skip(browserName === 'webkit', 'reason')`
+- `test.fixme()`: a test that's broken and needs fixing
+- `test.slow()`: triples the test's time limit
+
+**Flaky test, part 2: the first field losing its value**
+
+- During full-suite runs on WebKit, even with 2 workers, the first name was sometimes empty when Continue was clicked: "shows an error when last name missing" received "First Name is required"
+- The report showed `Fill "Edwin"` succeeded (green tick, 13ms), but the failure screenshot showed an empty First Name box. Playwright typed it, and the page didn't keep it
+- The video didn't show "Edwin" either. Videos only record a frame every few dozen milliseconds, so something that quick can fall between frames. Traces save an exact snapshot at each step, so they're better evidence
+- Run on its own, the test passed 40 out of 40. Likely picture: a timing race (the page resets the form just after it appears), made much more likely when the laptop is busy
+- Correction to Day 10: fewer workers fixed the slow page loads, but not this. Passing 10 times in a row wasn't enough to rule out a rare problem
+- Fix in `fillInfo`: fill all three fields, check each one with `toHaveValue`, and retry the whole group with `toPass`:
+
+```ts
+await expect(async () => {
+    await this.firstNameInput.fill(firstName);
+    await this.lastNameInput.fill(lastName);
+    await this.zipInput.fill(postalCode);
+
+    await expect(this.firstNameInput).toHaveValue(firstName, { timeout: 1000 });
+    await expect(this.lastNameInput).toHaveValue(lastName, { timeout: 1000 });
+    await expect(this.zipInput).toHaveValue(postalCode, { timeout: 1000 });
+}).toPass({ timeout: 10000 });
+```
+
+- `toPass` runs the whole group again if anything inside it fails, until it passes or the time limit runs out
+- `toHaveValue` checks what's actually in an input box (`toHaveText` doesn't work on inputs)
+- A short `{ timeout: 1000 }` on the inner checks keeps each attempt quick; otherwise one attempt would use up 5 seconds
+- `expect` in a page object is fine here: it makes sure the action really finished, it doesn't test a requirement
+- It greatly narrows the problem but can't completely rule it out (the page could wipe a value after the checks), so I confirmed it with several full runs
+- Possible finding (an observation, not a confirmed bug): a real user on a slow phone who starts typing straight away might lose their first few characters
+
+**Commands and shortcuts**
+
+- `npx playwright test --project="Mobile Chrome"`: quotes because the name has a space
+- `npx playwright test --project=chromium --workers=1`: one browser at a time
+- `npx playwright test tests/flaky-demo.spec.ts --retries=2 --repeat-each=20`: run a test 20 times with retries
+- `npx playwright test --grep "@smoke" --project=chromium --list`: list the smoke tests
+- `npx playwright test --grep-invert "@known-bug"`: everything except the known bugs
+- `npm test`, `npm run test:smoke`
+- Ctrl+Shift+V in VS Code: preview a Markdown file (tables show properly)

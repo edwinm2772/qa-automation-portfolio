@@ -47,7 +47,7 @@ test('4. standard user lands on the products page', async ({ page }) => {
 // App bug: problem_user sees placeholder images (sl-404) instead of product photos.
 // The test is right, so it stays. test.fail() keeps CI green until the bug is fixed;
 // if the app gets fixed, this test will start failing to tell me.
-test('5. problem user sees the real backpack image', async ({ page }) => {
+test('5. problem user sees the real backpack image', { tag: '@known-bug' }, async ({ page }) => {
   test.fail(true, 'Known app bug: problem_user sees placeholder product images');
   await login(page, 'problem_user');
   await expect(page.getByAltText('Sauce Labs Backpack')).toHaveAttribute('src', /backpack/);

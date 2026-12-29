@@ -10,7 +10,7 @@ import { CheckoutOverviewPage } from '../pages/CheckoutOverviewPage';
 
 
 test.describe('Checkout Journey', () => {
-    test('User can buy 2 items', async ({ loginPage, inventoryPage, cartPage, checkoutInfoPage, checkoutOverviewPage, checkoutCompletePage }) => {
+    test('User can buy 2 items', { tag: '@smoke' }, async ({ loginPage, inventoryPage, cartPage, checkoutInfoPage, checkoutOverviewPage, checkoutCompletePage }) => {
         await test.step('Log in', async () => {
             await loginPage.goto();
             await loginPage.login(users.standard.username, users.standard.password);
@@ -127,14 +127,14 @@ test.describe('checkout information form validation', () => {
     }
 
 
-    test('Filling in the first name with only spaces is not accepted', async ({ checkoutInfoPage }) => {
+    test('Filling in the first name with only spaces is not accepted', { tag: '@known-bug' }, async ({ checkoutInfoPage }) => {
         test.fail(true, 'Known bug: a first name of only spaces is accepted');
-        await checkoutInfoPage.fillInfo('   ',  checkoutData.validCustomer.lastName, checkoutData.validCustomer.zip);
+        await checkoutInfoPage.fillInfo('   ', checkoutData.validCustomer.lastName, checkoutData.validCustomer.zip);
         await checkoutInfoPage.continueToOverview();
         await expect(checkoutInfoPage.errorMessage).toHaveText('Error: First Name is required');
     });
 
-    test('Filling in the postal code with only spaces is not accepted', async ({ checkoutInfoPage }) => {
+    test('Filling in the postal code with only spaces is not accepted', { tag: '@known-bug' }, async ({ checkoutInfoPage }) => {
         test.fail(true, 'Known bug: a postal code of only spaces is accepted');
         await checkoutInfoPage.fillInfo(checkoutData.validCustomer.firstName, checkoutData.validCustomer.lastName, '   ');
         await checkoutInfoPage.continueToOverview();
