@@ -54,7 +54,7 @@ test('narrowing down', async ({ page }) => {
 
 
 
-// Level 3
+// Level 3, my attempt
 
 
 test('cart and menu', async ({ page }) => {
@@ -85,3 +85,41 @@ test('cart and menu', async ({ page }) => {
     // verify login page given
     await expect(page.getByRole('textbox', { name: 'Username' })).toBeVisible();
 })
+
+
+// Level 3 model answer
+
+test('level 3: cart and menu', async ({ page }) => {
+  // Log in
+  await page.goto('https://www.saucedemo.com');
+  await page.getByRole('textbox', { name: 'Username' }).fill('standard_user');
+  await page.getByPlaceholder('Password').fill('secret_sauce');
+  await page.getByRole('button', { name: 'Login' }).click();
+
+  // Add the Bike Light (setup only; Level 2 already checks the buttons change)
+  const bikeLight = page.locator('[data-test="inventory-item"]').filter({ hasText: 'Sauce Labs Bike Light' });
+  await bikeLight.getByRole('button', { name: 'Add to cart' }).click();
+
+  // Cart badge: general locator for the cart, specific count in the checks.
+  // Check what screen reader users hear AND what sighted users see.
+  // Note: "1 items" should be "1 item" (minor content bug).
+  const cartButton = page.getByRole('button', { name: /Cart/ });
+  await expect(cartButton).toHaveAccessibleName('Cart, 1 items');
+  await expect(page.locator('[data-test="shopping-cart-badge"]')).toHaveText('1');
+
+  // Go to the cart (it navigates like a link but is marked up as a button: accessibility note)
+  await cartButton.click();
+  await expect(page).toHaveURL(/cart/);
+  await expect(page.getByText('Sauce Labs Bike Light')).toBeVisible();
+
+  // Checkout opens the customer details form
+  await page.getByRole('button', { name: 'Checkout' }).click();
+  await expect(page).toHaveURL(/checkout-step-one/);
+  await expect(page.getByRole('textbox', { name: 'First Name' })).toBeVisible();
+
+  // Log out from the menu (the menu button's name is hidden text read by screen readers)
+  await page.getByRole('button', { name: 'Open Menu' }).click();
+  await page.getByRole('button', { name: 'Logout' }).click();
+  await expect(page).toHaveURL('https://www.saucedemo.com/');
+  await expect(page.getByRole('textbox', { name: 'Username' })).toBeVisible();
+});

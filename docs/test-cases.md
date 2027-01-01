@@ -46,7 +46,7 @@ Automated in `tests/cart.spec.ts`.
 
 ## Checkout journey (end to end)
 
-The most common successful path. Automated as `User can buy 2 items` in `tests/checkout.spec.ts`, with one `test.step` per screen.
+The most common successful path. Automated as `user can buy 2 items` in `tests/checkout.spec.ts`, with one `test.step` per screen.
 
 | # | Screen | Steps | Expected | Status |
 |---|---|---|---|---|
@@ -89,15 +89,19 @@ One field changes at a time from the valid baseline (Edwin / Mears / S11 1AA), s
 
 ## Logging out
 
-Not automated yet (Day 12).
+Not automated yet (Day 12). Cases L6 and L7 came from reviewing AI-written tests (see `ai-review/round1.md`).
 
 | # | Steps | Expected | Status |
 |---|---|---|---|
 | L1 | Log in, open the menu, click Logout | The login page, with the login form visible | Confirmed |
 | L2 | Log out, then press the browser's Back button | Not the products page: error "Epic sadface: You can only access '/inventory.html' when you are logged in." | Confirmed |
 | L3 | Log out, then go to `/inventory.html` directly | Sent back to the login page with the same error | Confirmed |
-| L4 | Add an item, log out, log back in as the **same** user | The cart still has the item | Confirmed. **Question** (Q3): should the cart belong to the account or the browser? |
+| L4 | Add an item, log out, log back in as the **same** user | Logging in works again (the products page loads), and the cart still has the item | Confirmed. **Question** (Q3): should the cart belong to the account or the browser? |
 | L5 | Reset app state, log in as one user, add an item, log out, log in as a **different** user | The cart is empty | **Bug** (BUG-04): the previous user's item is in the cart |
+| L6 | Log out, then go directly to each page that needs a login: `/cart.html`, `/checkout-step-one.html`, `/checkout-step-two.html`, `/checkout-complete.html`, `/inventory-item.html?id=4` | Sent back to the login page with "Epic sadface: You can only access '{page}' when you are logged in." (with that page's path) | Confirmed for all five. The product page's error shows `/inventory-item.html` **without** the `?id=4` |
+| L7 | Go to the cart page, then open the menu and click Logout | The login page, with the login form visible | Confirmed |
+
+Decided not to test: whether the session cookie is cleared on logout. That checks *how* logout is built rather than what the user experiences, and would raise a false alarm if the cookie were renamed. L3 and L6 already prove logout works from the user's side.
 
 ## Product detail pages
 

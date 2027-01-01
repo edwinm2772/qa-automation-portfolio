@@ -5,6 +5,7 @@ import { LoginPage } from '../pages/LoginPage';
 import { CheckoutInfoPage } from '../pages/CheckoutInfoPage';
 import { CheckoutOverviewPage } from '../pages/CheckoutOverviewPage';
 import { CheckoutCompletePage } from '../pages/CheckoutCompletePage';
+import { HeaderMenu } from '../pages/HeaderMenu';
 
 type PageObjects = {
     loginPage: LoginPage;
@@ -13,6 +14,7 @@ type PageObjects = {
     checkoutInfoPage: CheckoutInfoPage
     checkoutOverviewPage: CheckoutOverviewPage
     checkoutCompletePage: CheckoutCompletePage
+    headerMenu: HeaderMenu;
 };
 
 export const test = base.extend<PageObjects>({
@@ -33,6 +35,9 @@ export const test = base.extend<PageObjects>({
     },
     checkoutCompletePage: async ({ page }, use) => {
         await use(new CheckoutCompletePage(page));
+    },
+    headerMenu: async ({ page }, use) => {
+        await use(new HeaderMenu(page));
     }
 });
 

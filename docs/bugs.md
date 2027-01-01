@@ -2,12 +2,14 @@
 
 Bugs found in [Sauce Demo](https://www.saucedemo.com) while exploring and automating. Where a bug has an automated test, the test is kept and marked with `test.fail()` and the `@known-bug` tag, so it stays in the suite and will flag when the bug is fixed.
 
+In these tests, `test.fail()` is placed just before the check for the bug, not at the top of the test. `test.fail()` only takes effect when that line runs, so if an earlier step fails (e.g. login breaks), it's reported as a real failure instead of being hidden as the expected one. A check just before it (e.g. "the overview page loaded") proves the setup worked.
+
 | ID | Title | Severity (my assessment) | Automated |
 |---|---|---|---|
 | BUG-01 | `problem_user` sees placeholder images instead of product photos | Medium | Yes: `debug-challenge.spec.ts` |
 | BUG-02 | Checkout item total isn't rounded for some baskets | Low | Yes: `checkout.spec.ts` |
 | BUG-03 | Checkout form accepts a first name or postal code made only of spaces | Medium | Yes: `checkout.spec.ts` |
-| BUG-04 | One user's cart appears for a different user | High | Not yet |
+| BUG-04 | One user's cart appears for a different user | High | Yes: `logout.spec.ts` |
 | BUG-05 | `problem_user` opens the wrong product's detail page | High | Not yet |
 
 ---
@@ -39,7 +41,7 @@ Bugs found in [Sauce Demo](https://www.saucedemo.com) while exploring and automa
 - **Actual:** the form is accepted and moves on to the checkout overview
 - **Likely cause:** validation only checks for an empty field, not one that's blank after removing spaces
 - **Evidence:** test failure: the expected error message never appears
-- **Automated tests:** `Filling in the first name with only spaces is not accepted` and `Filling in the postal code with only spaces is not accepted` in `tests/checkout.spec.ts`
+- **Automated tests:** `filling in the first name with only spaces is not accepted` and `filling in the postal code with only spaces is not accepted` in `tests/checkout.spec.ts`
 
 ## BUG-04: One user's cart appears for a different user
 
@@ -48,8 +50,8 @@ Bugs found in [Sauce Demo](https://www.saucedemo.com) while exploring and automa
 - **Expected:** `standard_user`'s cart is empty
 - **Actual:** the Bike Light is in `standard_user`'s cart (the badge shows 1)
 - **Likely cause:** the cart is saved in the browser, not against the user's account. This is also why the cart survives logging out (see Q3)
-- **Evidence:** reproduced by hand
-- **Automated test:** not yet
+- **Evidence:** reproduced by hand; confirmed by the automated test
+- **Automated test:** `logging in as a different user shows an empty cart` in `tests/logout.spec.ts`
 
 ## BUG-05: `problem_user` opens the wrong product's detail page
 
@@ -57,7 +59,7 @@ Bugs found in [Sauce Demo](https://www.saucedemo.com) while exploring and automa
 - **Steps:** 1. Log in as `problem_user` 2. On the Products page, click "Sauce Labs Bike Light"
 - **Expected:** the Sauce Labs Bike Light detail page
 - **Actual:** the Sauce Labs Bolt T-Shirt detail page opens instead
-- **Notes:** happens when clicking the product name; the image link is still to be checked
+- **Notes:** happens when clicking the product name and the image link
 - **Evidence:** reproduced by hand
 - **Automated test:** not yet
 

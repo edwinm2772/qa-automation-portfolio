@@ -25,7 +25,7 @@ import { users } from '../data/users';
       await expect(loginPage.loginButton).toBeVisible();
     });
 
-    test('User types in the wrong password and receives an error message',{ tag: '@smoke' }, async ({ page, loginPage }) => {
+    test('user types in the wrong password and receives an error message', { tag: '@smoke' }, async ({ page, loginPage }) => {
       await loginPage.login(users.standard.username, 'wrong_password');
 
       await expect(loginPage.error).toContainText('do not match');
@@ -33,7 +33,7 @@ import { users } from '../data/users';
       await expect(loginPage.loginButton).toBeVisible();
     });
 
-    test('User leaves the username empty and receives an error message', async ({ page, loginPage }) => {
+    test('user leaves the username empty and receives an error message', async ({ page, loginPage }) => {
       await loginPage.login('', users.standard.password);
 
       await expect(loginPage.error).toContainText('Username is required');
@@ -41,7 +41,7 @@ import { users } from '../data/users';
       await expect(loginPage.loginButton).toBeVisible();
     });
 
-    test("User doesn't fill in password field and receives an error message", async ({ page, loginPage }) => {
+    test("user doesn't fill in password field and receives an error message", async ({ page, loginPage }) => {
       await loginPage.login(users.standard.username, '');
 
       await expect(loginPage.error).toContainText('Password is required');
@@ -50,7 +50,7 @@ import { users } from '../data/users';
     });
 
 
-    test('User can close error message', async ({ loginPage }) => {
+    test('user can close error message', async ({ loginPage }) => {
       await loginPage.login(users.standard.username, '');
 
       await expect(loginPage.error).toContainText('Password is required');

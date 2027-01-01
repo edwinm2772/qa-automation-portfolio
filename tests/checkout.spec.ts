@@ -9,8 +9,8 @@ import { CheckoutOverviewPage } from '../pages/CheckoutOverviewPage';
 
 
 
-test.describe('Checkout Journey', () => {
-    test('User can buy 2 items', { tag: '@smoke' }, async ({ loginPage, inventoryPage, cartPage, checkoutInfoPage, checkoutOverviewPage, checkoutCompletePage }) => {
+test.describe('checkout journey', () => {
+    test('user can buy 2 items', { tag: '@smoke' }, async ({ loginPage, inventoryPage, cartPage, checkoutInfoPage, checkoutOverviewPage, checkoutCompletePage }) => {
         await test.step('Log in', async () => {
             await loginPage.goto();
             await loginPage.login(users.standard.username, users.standard.password);
@@ -61,9 +61,9 @@ test.describe('Checkout Journey', () => {
 });
 
 
-test.describe('Checkout bugs', () => {
-    test('item total is rounded to 2 decimal places', async ({ loginPage, inventoryPage, cartPage, checkoutInfoPage, checkoutOverviewPage }) => {
-        test.fail(true, 'Known bug: item total not rounded to 2 decimal places for some baskets');
+test.describe('checkout bugs', () => {
+    test('item total is rounded to 2 decimal places', { tag: '@known-bug' }, async ({ loginPage, inventoryPage, cartPage, checkoutInfoPage, checkoutOverviewPage }) => {
+        // BUG-02 (docs/bugs.md). test.fail() is just before the bug check, on purpose.
         await loginPage.goto();
         await loginPage.login(users.standard.username, users.standard.password);
         await inventoryPage.addToCart('Sauce Labs Fleece Jacket');
@@ -72,7 +72,10 @@ test.describe('Checkout bugs', () => {
         await cartPage.checkout();
         await checkoutInfoPage.fillInfo(checkoutData.validCustomer.firstName, checkoutData.validCustomer.lastName, checkoutData.validCustomer.zip);
         await checkoutInfoPage.continueToOverview();
+        // Proves the overview loaded, so a setup failure is reported as a real failure
+        await expect(checkoutOverviewPage.title).toBeVisible();
 
+        test.fail(true, 'Known bug: item total not rounded to 2 decimal places for some baskets');
         await expect(checkoutOverviewPage.itemTotal).toHaveText('Item total: $59.98');
     });
 });
@@ -110,11 +113,11 @@ test.describe('checkout information form validation', () => {
         { name: '1 character first name', info: { ...checkoutData.validCustomer, firstName: 'A' } },
         { name: '1 character postal code', info: { ...checkoutData.validCustomer, zip: '1' } },
         { name: 'spaces around real text', info: { ...checkoutData.validCustomer, firstName: ' Edwin ' } },
-        { name: 'Very long input', info: { ...checkoutData.validCustomer, firstName: 'A'.repeat(200) } },
-        { name: 'Apostrophe in last name', info: { ...checkoutData.validCustomer, lastName: "O'Byrne" } },
-        { name: 'Hyphen in last name', info: { ...checkoutData.validCustomer, lastName: 'Mary-Anne' } },
-        { name: 'Accent in first name', info: { ...checkoutData.validCustomer, firstName: 'Zoë' } },
-        { name: 'Space in last name', info: { ...checkoutData.validCustomer, lastName: 'Mary Anne' } }
+        { name: 'very long input', info: { ...checkoutData.validCustomer, firstName: 'A'.repeat(200) } },
+        { name: 'apostrophe in last name', info: { ...checkoutData.validCustomer, lastName: "O'Byrne" } },
+        { name: 'hyphen in last name', info: { ...checkoutData.validCustomer, lastName: 'Mary-Anne' } },
+        { name: 'accent in first name', info: { ...checkoutData.validCustomer, firstName: 'Zoë' } },
+        { name: 'space in last name', info: { ...checkoutData.validCustomer, lastName: 'Mary Anne' } }
     ]
 
     for (const c of acceptedCases) {
@@ -127,17 +130,21 @@ test.describe('checkout information form validation', () => {
     }
 
 
-    test('Filling in the first name with only spaces is not accepted', { tag: '@known-bug' }, async ({ checkoutInfoPage }) => {
-        test.fail(true, 'Known bug: a first name of only spaces is accepted');
+    test('filling in the first name with only spaces is not accepted', { tag: '@known-bug' }, async ({ checkoutInfoPage }) => {
+        // BUG-03 (docs/bugs.md). test.fail() is just before the bug check, on purpose.
         await checkoutInfoPage.fillInfo('   ', checkoutData.validCustomer.lastName, checkoutData.validCustomer.zip);
         await checkoutInfoPage.continueToOverview();
+
+        test.fail(true, 'Known bug: a first name of only spaces is accepted');
         await expect(checkoutInfoPage.errorMessage).toHaveText('Error: First Name is required');
     });
 
-    test('Filling in the postal code with only spaces is not accepted', { tag: '@known-bug' }, async ({ checkoutInfoPage }) => {
-        test.fail(true, 'Known bug: a postal code of only spaces is accepted');
+    test('filling in the postal code with only spaces is not accepted', { tag: '@known-bug' }, async ({ checkoutInfoPage }) => {
+        // BUG-03 (docs/bugs.md). test.fail() is just before the bug check, on purpose.
         await checkoutInfoPage.fillInfo(checkoutData.validCustomer.firstName, checkoutData.validCustomer.lastName, '   ');
         await checkoutInfoPage.continueToOverview();
+
+        test.fail(true, 'Known bug: a postal code of only spaces is accepted');
         await expect(checkoutInfoPage.errorMessage).toHaveText('Error: Postal Code is required');
     });
 

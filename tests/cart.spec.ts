@@ -7,21 +7,21 @@ test.describe('cart', () => {
         await loginPage.login(users.standard.username, users.standard.password);
     });
 
-    test('Adding the backpack updates its button and the cart badge', async ({ inventoryPage }) => {
+    test('adding the backpack updates its button and the cart badge', async ({ inventoryPage }) => {
         await inventoryPage.addToCart('Sauce Labs Backpack');
 
         await expect(inventoryPage.getRemoveButton('Sauce Labs Backpack')).toBeVisible();
         await expect(inventoryPage.cartBadge).toHaveText('1');
     });
 
-    test('Adding two items makes the cart badge show 2', async ({ inventoryPage }) => {
+    test('adding two items makes the cart badge show 2', async ({ inventoryPage }) => {
         await inventoryPage.addToCart('Sauce Labs Backpack');
         await inventoryPage.addToCart('Sauce Labs Bike Light');
 
         await expect(inventoryPage.cartBadge).toHaveText('2');
     });
 
-    test('Adding the backpack to the cart, then opening the cart shows the backpack', async ({ inventoryPage, cartPage }) => {
+    test('adding the backpack to the cart, then opening the cart shows the backpack', async ({ inventoryPage, cartPage }) => {
         await inventoryPage.addToCart('Sauce Labs Backpack');
         await inventoryPage.openCart();
 
@@ -29,7 +29,7 @@ test.describe('cart', () => {
         await expect(cartPage.getCartItem('Sauce Labs Backpack')).toBeVisible();
     });
 
-    test('Removing backpack removes it from the cart, and the badge text disappears',{ tag: '@smoke' }, async ({ inventoryPage, cartPage }) => {
+    test('removing backpack removes it from the cart, and the badge text disappears', { tag: '@smoke' }, async ({ inventoryPage, cartPage }) => {
         await inventoryPage.addToCart('Sauce Labs Backpack');
         await inventoryPage.openCart();
         await cartPage.removeItem('Sauce Labs Backpack');
@@ -38,14 +38,14 @@ test.describe('cart', () => {
         await expect(inventoryPage.cartBadge).toBeHidden();
     });
 
-    test('Sorting by low to high works as intended',{ tag: '@smoke' }, async ({ inventoryPage }) => {
+    test('sorting by low to high works as intended', { tag: '@smoke' }, async ({ inventoryPage }) => {
         await inventoryPage.sortBy('lohi');
         const prices = await inventoryPage.getPrices();
         const sortedPrices = prices.toSorted((a, b) => a - b);
         expect(prices).toEqual(sortedPrices);
     });
 
-     test('Sorting by high to low works as intended', async ({ inventoryPage }) => {
+    test('sorting by high to low works as intended', async ({ inventoryPage }) => {
         await inventoryPage.sortBy('hilo');
         const prices = await inventoryPage.getPrices();
         const sortedPrices = prices.toSorted((a, b) => b - a);

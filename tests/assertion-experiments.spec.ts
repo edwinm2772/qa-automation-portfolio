@@ -15,7 +15,7 @@ test("retrying", async ({ page }) => {
 });
 
 
-test('Soft assertions', { tag: '@known-bug' }, async ({ page }) => {
+test('soft assertions', async ({ page }) => {
     test.fail();
     // logging in
     await page.goto('https://www.saucedemo.com');

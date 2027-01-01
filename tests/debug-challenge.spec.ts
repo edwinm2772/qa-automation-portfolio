@@ -48,8 +48,12 @@ test('4. standard user lands on the products page', async ({ page }) => {
 // The test is right, so it stays. test.fail() keeps CI green until the bug is fixed;
 // if the app gets fixed, this test will start failing to tell me.
 test('5. problem user sees the real backpack image', { tag: '@known-bug' }, async ({ page }) => {
-  test.fail(true, 'Known app bug: problem_user sees placeholder product images');
+  // BUG-01 (docs/bugs.md). test.fail() is just before the bug check, on purpose.
   await login(page, 'problem_user');
+  // Proves the products page loaded with the image, so a setup failure is reported as a real failure
+  await expect(page.getByAltText('Sauce Labs Backpack')).toBeVisible();
+
+  test.fail(true, 'Known bug: problem_user sees placeholder product images');
   await expect(page.getByAltText('Sauce Labs Backpack')).toHaveAttribute('src', /backpack/);
 });
 
