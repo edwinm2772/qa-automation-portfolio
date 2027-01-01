@@ -11,7 +11,10 @@ Automated UI tests for a demo online shop (Sauce Demo), written with Playwright 
 - **Checkout form validation:** data-driven tests chosen with equivalence partitioning and boundary values: each missing field, all fields empty, 1-character and very long inputs, and real names with apostrophes, hyphens, accents and spaces
 - **Sorting:** prices really are in order after sorting low to high and high to low
 
+Every test case, with its expected result and status, is in [docs/test-cases.md](docs/test-cases.md).
+
 ## How it's built
+- **Test cases first:** each area is explored by hand and written up as test cases before it's automated
 - **Page Object Model:** one class per screen holds its locators and actions, so tests read like a list of steps
 - **Fixtures:** tests ask for the page objects they need, and Playwright creates them
 - **Test data in one place:** users and checkout details live in `data/`
@@ -23,8 +26,10 @@ Automated UI tests for a demo online shop (Sauce Demo), written with Playwright 
 - `problem_user` sees placeholder images instead of product photos
 - The checkout item total isn't rounded for some baskets (e.g. $59.980000000000004)
 - The checkout form accepts a first name or postal code made only of spaces
+- One user's cart appears for a different user after logging out and in (a privacy issue)
+- `problem_user` opens the wrong product's detail page (e.g. the Bike Light link opens the Bolt T-Shirt)
 
-Each bug has a test that's kept and marked as a known failure until it's fixed. Full bug reports are in [Notes.md](Notes.md).
+Bugs with automated tests are kept and marked as known failures until they're fixed. Full bug reports, observations and questions for the product owner are in [docs/bugs.md](docs/bugs.md).
 
 ## How to run it
 You'll need Node.js and Git installed.
